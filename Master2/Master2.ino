@@ -18,20 +18,21 @@ unsigned long green1;
 unsigned long blue1;
 
 int lastDirection = 0;   // -1 = left, 1 = right, 0 = center
-int rightBoost = 10;     // optional boost for weaker right motor
+int rightBoost = 10;     // boost for right motor that we were having issues with
 
 void setup() {
+  //pins for light sensor
   pinMode(S0, OUTPUT);
   pinMode(S1, OUTPUT);
   pinMode(S2, OUTPUT);
   pinMode(S3, OUTPUT);
   pinMode(signal, INPUT);
-
+  //pins for motor (in1, in2)left motor (in3, in4)right motor
   pinMode(in1, OUTPUT);
   pinMode(in2, OUTPUT);
   pinMode(in3, OUTPUT);
   pinMode(in4, OUTPUT);
-
+  //line sensors
   pinMode(rightSensor, INPUT);
   pinMode(centerSensor, INPUT);
   pinMode(leftSensor, INPUT);
@@ -43,15 +44,15 @@ void setup() {
 }
 
 void loop() {
+  //speed settings for motors
   int forwardSpeed = 120;
   int hardTurnSpeed = 70;
   int searchSpeed = 85;
 
-  // -------------------------
   // Read color sensor
-  // -------------------------
   digitalWrite(S2, LOW);
   digitalWrite(S3, LOW);
+  //delay for sensing of the light/color sensor as well as sensor settings below
   delay(2);
   red1 = pulseIn(signal, LOW, 10000);
 
@@ -65,18 +66,11 @@ void loop() {
   delay(2);
   blue1 = pulseIn(signal, LOW, 10000);
 
-  // -------------------------
-  // Read line sensors
-  // Assumption here:
-  // with !digitalRead(...)
-  // 1 = white line
-  // 0 = black background
-  // -------------------------
   int rightValue = !digitalRead(rightSensor);
   int centerValue = !digitalRead(centerSensor);
   int leftValue = !digitalRead(leftSensor);
 
-  // Debug
+  // Debug process while checking motors and lights to fine tune the sensors
   Serial.print("L: ");
   Serial.print(leftValue);
   Serial.print(" C: ");
@@ -90,26 +84,21 @@ void loop() {
   Serial.print(" blue: ");
   Serial.println(blue1);
 
-  // -------------------------
-  // Color behavior
-  // -------------------------
-
   // RED = stop
   if (red1 + 60 < green1 - 45 && red1 + 50 < blue1) {
     stopMotors();
   }
 
-  // YELLOW = slower line following
+  // YELLOW = slow the motors down to about half
   else if (blue1 < red1 + 60 && blue1 < green1 - 45) {
     followLine(100, 70, 80, leftValue, centerValue, rightValue);
   }
 
-  // GREEN = normal line following
+  // GREEN = full speed forward with line tracking movement
   else if (green1 < red1 + 60 && green1 - 45 < blue1) {
     followLine(forwardSpeed, hardTurnSpeed, searchSpeed, leftValue, centerValue, rightValue);
   }
 
-  // DEFAULT = still follow line
   else {
     followLine(forwardSpeed, hardTurnSpeed, searchSpeed, leftValue, centerValue, rightValue);
   }
